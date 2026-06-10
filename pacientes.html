@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Pacientes</title>
+    
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <!-- Página principal de gestión de pacientes -->
+    <header><h1>PACIENTES</h1></header>
+    
+    <nav class="clasenav">
+        <a href="ConsultorioAurencia_ASMM_0867.html">INICIO</a>|
+        <a href="empleados.html">Empleados</a>|
+        <a href="citas.html">Citas</a>
+    </nav>
+
+    <div class="contenido">
+
+        <!-- FORMULARIO -->
+        <!-- Aquí se ingresa o edita la información del paciente -->
+        <div class="formulario-panel">
+            <h2 id="titulo-form">Nuevo Paciente</h2>
+
+            <!-- ID oculto para edición -->
+            <input type="hidden" id="inp-mongo-id">
+
+            <div class="form-group">
+                <label for="inp-nombre">Nombre:</label>
+                <input type="text" id="inp-nombre" placeholder="Nombre completo" required>
+            </div>
+            <div class="form-group">
+                <label for="inp-curp">CURP:</label>
+                <input type="text" id="inp-curp" placeholder="Ej: XXXX000000XXXXXX00" required>
+            </div>
+            <div class="form-group">
+                <label for="inp-fecha">Fecha Nac.:</label>
+                <input type="date" id="inp-fecha" required>
+            </div>
+            <div class="form-group">
+                <label for="inp-genero">Género:</label>
+                <select id="inp-genero" required>
+                    <option value="">-- Seleccionar --</option>
+                    <option value="Masculino">Masculino</option>
+                    <option value="Femenino">Femenino</option>
+                    <option value="Otro">Otro</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="inp-telefono">Teléfono:</label>
+                <input type="number" id="inp-telefono" placeholder="Ej: 6561234567" required>
+            </div>
+            <div class="form-group">
+                <label for="inp-correo">Correo:</label>
+                <input type="text" id="inp-correo" placeholder="Ej: correo@mail.com" required>
+            </div>
+            <div class="form-group">
+                <label for="inp-direccion">Dirección:</label>
+                <input type="text" id="inp-direccion" placeholder="Ej: Calle Azul #2376" required>
+            </div>
+            <div class="form-group">
+                <label for="inp-sangre">Tipo Sangre:</label>
+                <select id="inp-sangre" required>
+                    <option value="">-- Seleccionar --</option>
+                    <option value="A+">A+</option>
+                    <option value="A-">A-</option>
+                    <option value="B+">B+</option>
+                    <option value="B-">B-</option>
+                    <option value="AB+">AB+</option>
+                    <option value="AB-">AB-</option>
+                    <option value="O+">O+</option>
+                    <option value="O-">O-</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="inp-alergias">Alergias:</label>
+                <input type="text" id="inp-alergias" placeholder="Ej: Polen, Penicilina">
+            </div>
+            <div class="form-group">
+                <label for="inp-edad">Edad:</label>
+                <input type="number" id="inp-edad" placeholder="Ej: 25" required>
+            </div>
+
+            <div id="msg-estado"></div>
+
+            <button type="button" class="btn-agregar" id="btn-principal" onclick="guardarPaciente()">+ Agregar</button>
+            <button type="button" class="btn-limpiar" onclick="limpiarFormulario()">Limpiar</button>
+            <button type="button" class="btn-cancelar" id="btn-cancelar" onclick="cancelarEdicion()">Cancelar edición</button>
+        </div>
+
+        <!-- TABLA -->
+        <!-- Lista de pacientes mostrada desde la base de datos -->
+        <div class="tabla-panel">
+            <div class="barra-busqueda">
+                <input type="text" id="inp-buscar" placeholder="Buscar por nombre...">
+                <button class="btn-buscar" onclick="buscarPacientes()">Buscar</button>
+                <button class="btn-buscar-todo" onclick="cargarPacientes()">Ver todos</button>
+            </div>
+            <table id="tabla-pacientes">
+                <thead>
+                    <tr>
+                        <th>Nombre</th>
+                        <th>CURP</th>
+                        <th>Fecha Nac.</th>
+                        <th>Género</th>
+                        <th>Teléfono</th>
+                        <th>Correo</th>
+                        <th>Dirección</th>
+                        <th>Tipo Sangre</th>
+                        <th>Alergias</th>
+                        <th>Edad</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody id="tbody-pacientes">
+                    <tr id="fila-vacia">
+                        <td colspan="11" class="tabla-vacia">Cargando...</td>
+                    </tr>
+                </tbody>
+            </table>
+            <div id="modal-ver" class="modal-overlay" onclick="cerrarModal(event)">
+                <div class="modal" onclick="event.stopPropagation()">
+                    <div class="modal-header">
+                        <h3>Detalle del paciente</h3>
+                        <button class="modal-close" onclick="cerrarModal(event)">×</button>
+                    </div>
+                    <div class="modal-content" id="modal-contenido"></div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <footer>
+        <img src="consuAure.png" alt="Logo" class="img1">
+        <p>Martínez Monárrez Alondra Sofía<br>No.Control:24308051280867<br>Programación 4°J<br>Bases de Datos No relacionales</p>
+    </footer>
+
+    <script>
+        // URL base del API que administra pacientes en el servidor backend
+        const API = 'http://localhost:5000/api/pacientes';
+        // Variable que indica si el formulario está en modo edición o creación
+        let modoEdicion = false;
+
+        // Muestra mensaje de éxito o error debajo del formulario
+        function mostrarMensaje(texto, tipo) {
+            const el = document.getElementById('msg-estado');
+            el.textContent = texto;
+            el.className = tipo; // 'ok' o 'err'
+            el.style.display = 'block';
+            setTimeout(() => { el.style.display = 'none'; }, 3000);
+        }
+
+        // Carga todos los pacientes desde MongoDB al abrir la página
+        async function cargarPacientes() {
+            try {
+                const resp = await fetch(API);
+                const lista = await resp.json();
+                renderTabla(lista);
+            } catch (e) {
+                document.getElementById('tbody-pacientes').innerHTML =
+                    '<tr><td colspan="11" class="tabla-vacia">No se pudo conectar al servidor.</td></tr>';
+            }
+        }
+
+        // Busca pacientes por nombre
+        async function buscarPacientes() {
+            const nombre = document.getElementById('inp-buscar').value.trim();
+            try {
+                const resp = await fetch(API + (nombre ? '?Nombre=' + encodeURIComponent(nombre) : ''));
+                const lista = await resp.json();
+                renderTabla(lista);
+            } catch (e) {
+                mostrarMensaje('Error al buscar.', 'err');
+            }
+        }
+
+        // Dibuja las filas de la tabla con los datos recibidos
+        function renderTabla(lista) {
+            const tbody = document.getElementById('tbody-pacientes');
+            if (lista.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="11" class="tabla-vacia">No hay pacientes registrados.</td></tr>';
+                return;
+            }
+            tbody.innerHTML = '';
+            lista.forEach(p => {
+                const fila = document.createElement('tr');
+                const campos = [p.Nombre, p.CURP, p.FN, p.Genero, p.Tel, p.Correo, p.Direccion, p.Tipo_de_sangre, p.Alergias, p.Edad];
+                campos.forEach(val => {
+                    const td = document.createElement('td');
+                    td.textContent = val || '—';
+                    fila.appendChild(td);
+                });
+                // Celda de acciones: botón Editar y botón Eliminar
+                const tdAcc = document.createElement('td');
+
+                const btnV = document.createElement('button');
+                btnV.textContent = 'Ver';
+                btnV.className = 'btn-ver';
+                btnV.onclick = () => mostrarDetallePaciente(p);
+
+                const btnE = document.createElement('button');
+                btnE.textContent = 'Editar';
+                btnE.className = 'btn-editar';
+                btnE.onclick = () => cargarEnFormulario(p);
+
+                const btnD = document.createElement('button');
+                btnD.textContent = 'Eliminar';
+                btnD.className = 'btn-eliminar';
+                btnD.onclick = () => eliminarPaciente(p._id);
+
+                tdAcc.appendChild(btnV);
+                tdAcc.appendChild(btnE);
+                tdAcc.appendChild(btnD);
+                fila.appendChild(tdAcc);
+                tbody.appendChild(fila);
+            });
+        }
+
+        // Guarda (crea o actualiza) un paciente
+        async function guardarPaciente() {
+            const nombre    = document.getElementById('inp-nombre').value.trim();
+            const curp      = document.getElementById('inp-curp').value.trim();
+            const fecha     = document.getElementById('inp-fecha').value;
+            const genero    = document.getElementById('inp-genero').value;
+            const telefono  = document.getElementById('inp-telefono').value.trim();
+            const correo    = document.getElementById('inp-correo').value.trim();
+            const direccion = document.getElementById('inp-direccion').value.trim();
+            const sangre    = document.getElementById('inp-sangre').value;
+            const alergias  = document.getElementById('inp-alergias').value.trim();
+            const edad      = document.getElementById('inp-edad').value.trim();
+
+            if (!nombre) {
+                mostrarMensaje('Por favor ingresa al menos el Nombre.', 'err');
+                return;
+            }
+
+            const datos = {
+                Nombre: nombre,
+                CURP: curp,
+                FN: fecha,
+                Genero: genero,
+                Tel: telefono,
+                Correo: correo,
+                Direccion: direccion,
+                Tipo_de_sangre: sangre,
+                Alergias: alergias,
+                Edad: edad
+            };
+
+            try {
+                if (modoEdicion) {
+                    // PUT — actualizar paciente existente
+                    const id = document.getElementById('inp-mongo-id').value;
+                    const resp = await fetch(API + '/' + id, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(datos)
+                    });
+                    const resultado = await resp.json();
+                    mostrarMensaje(resultado.mensaje || 'Paciente actualizado.', 'ok');
+                    cancelarEdicion();
+                } else {
+                    // POST — crear nuevo paciente
+                    // Se envía toda la información del formulario al backend
+                    const resp = await fetch(API, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(datos)
+                    });
+                    const resultado = await resp.json();
+                    mostrarMensaje(resultado.mensaje || 'Paciente guardado.', 'ok');
+                    limpiarFormulario();
+                }
+                cargarPacientes();
+            } catch (e) {
+                mostrarMensaje('No se pudo conectar al servidor.', 'err');
+            }
+        }
+
+        // Elimina un paciente por su ID de MongoDB
+        async function eliminarPaciente(id) {
+            const pwd = prompt('Ingrese contraseña de Administrador para eliminar:');
+            if (pwd !== 'Mona0867') {
+                alert('Acceso denegado: Contraseña incorrecta.');
+                return;
+            }
+            if (!confirm('¿Seguro que deseas eliminar este paciente?')) return;
+            try {
+                const resp = await fetch(API + '/' + id, { method: 'DELETE' });
+                const resultado = await resp.json();
+                mostrarMensaje(resultado.mensaje || 'Paciente eliminado.', 'ok');
+                cargarPacientes();
+            } catch (e) {
+                mostrarMensaje('No se pudo eliminar.', 'err');
+            }
+        }
+
+        function mostrarDetallePaciente(p) {
+            abrirModal('Detalle del paciente', [
+                { label: 'Nombre', value: p.Nombre },
+                { label: 'CURP', value: p.CURP },
+                { label: 'Fecha Nac.', value: p.FN },
+                { label: 'Género', value: p.Genero },
+                { label: 'Teléfono', value: p.Tel },
+                { label: 'Correo', value: p.Correo },
+                { label: 'Dirección', value: p.Direccion },
+                { label: 'Tipo Sangre', value: p.Tipo_de_sangre },
+                { label: 'Alergias', value: p.Alergias },
+                { label: 'Edad', value: p.Edad }
+            ]);
+        }
+
+        function abrirModal(titulo, campos) {
+            const overlay = document.getElementById('modal-ver');
+            const contenido = document.getElementById('modal-contenido');
+            document.querySelector('#modal-ver .modal-header h3').textContent = titulo;
+            contenido.innerHTML = '';
+            campos.forEach(item => {
+                const div = document.createElement('div');
+                div.className = 'modal-item';
+                div.innerHTML = `<strong>${item.label}:</strong> <span>${item.value || '—'}</span>`;
+                contenido.appendChild(div);
+            });
+            overlay.style.display = 'flex';
+        }
+
+        function cerrarModal(event) {
+            if (!event || event.target.id === 'modal-ver' || event.target.classList.contains('modal-close')) {
+                document.getElementById('modal-ver').style.display = 'none';
+            }
+        }
+
+        // Carga los datos de un paciente en el formulario para editarlo
+        function cargarEnFormulario(p) {
+            const pwd = prompt('Ingrese contraseña de Administrador para editar:');
+            if (pwd !== 'Mona0867') {
+                alert('Acceso denegado: Contraseña incorrecta.');
+                return;
+            }
+            modoEdicion = true;
+            document.getElementById('inp-mongo-id').value  = p._id;
+            document.getElementById('inp-nombre').value    = p.Nombre   || '';
+            document.getElementById('inp-curp').value      = p.CURP     || '';
+            document.getElementById('inp-fecha').value     = p.FN       || '';
+            document.getElementById('inp-genero').value    = p.Genero   || '';
+            document.getElementById('inp-telefono').value  = p.Tel      || '';
+            document.getElementById('inp-correo').value    = p.Correo   || '';
+            document.getElementById('inp-direccion').value = p.Direccion|| '';
+            document.getElementById('inp-sangre').value    = p.Tipo_de_sangre || '';
+            document.getElementById('inp-alergias').value  = p.Alergias || '';
+            document.getElementById('inp-edad').value      = p.Edad     || '';
+
+            document.getElementById('titulo-form').textContent    = 'Editar Paciente';
+            document.getElementById('btn-principal').textContent  = '✔ Guardar cambios';
+            document.getElementById('btn-cancelar').style.display = 'block';
+
+            // Desplaza la ventana al formulario
+            document.querySelector('.formulario-panel').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // Cancela el modo edición y vuelve al modo agregar
+        function cancelarEdicion() {
+            modoEdicion = false;
+            document.getElementById('inp-mongo-id').value         = '';
+            document.getElementById('titulo-form').textContent    = 'Nuevo Paciente';
+            document.getElementById('btn-principal').textContent  = '+ Agregar';
+            document.getElementById('btn-cancelar').style.display = 'none';
+            limpiarFormulario();
+        }
+
+        // Limpia todos los campos del formulario
+        function limpiarFormulario() {
+            ['inp-nombre','inp-curp','inp-fecha','inp-telefono',
+             'inp-correo','inp-direccion','inp-alergias','inp-edad'].forEach(id => {
+                document.getElementById(id).value = '';
+            });
+            document.getElementById('inp-genero').value = '';
+            document.getElementById('inp-sangre').value = '';
+        }
+
+        // Carga la tabla al abrir la página
+        cargarPacientes();
+    </script>
+
+</body>
+</html>

@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Empleados</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <header><h1>EMPLEADOS</h1></header>
+
+    <nav class="clasenav">
+        <a href="ConsultorioAurencia_ASMM_0867.html">INICIO</a>|
+        <a href="pacientes.html">Pacientes</a>|
+        <a href="citas.html">Citas</a>
+    </nav>
+
+    <div class="contenido">
+
+        <!-- FORMULARIO -->
+        <div class="formulario-panel">
+            <h2 id="titulo-form">Nuevo Empleado</h2>
+            <input type="hidden" id="inp-mongo-id">
+
+            <div class="form-group"><label>Nombre:</label><input type="text" id="inp-nombre" placeholder="Nombre completo" required></div>
+            <div class="form-group"><label>Especialidad:</label><input type="text" id="inp-especialidad" placeholder="Ej: Cardiología" required></div>
+            <div class="form-group"><label>Cédula P.:</label><input type="text" id="inp-cedula" placeholder="Ej: 12345678" required></div>
+            <div class="form-group"><label>RFC:</label><input type="text" id="inp-rfc" placeholder="Ej: XXXX000000XX0" required></div>
+            <div class="form-group"><label>Teléfono:</label><input type="text" id="inp-telefono" placeholder="Ej: 6561234567" required></div>
+            <div class="form-group"><label>CURP:</label><input type="text" id="inp-curp" placeholder="Ej: XXXX000000XXXXXX00" required></div>
+            <div class="form-group"><label>Dirección:</label><input type="text" id="inp-direccion" placeholder="Ej: Calle Azul #2376" required></div>
+            <div class="form-group"><label>Puesto:</label><input type="text" id="inp-puesto" placeholder="Ej: Médico General" required></div>
+            <div class="form-group">
+                <label>Turno:</label>
+                <select id="inp-turno" required>
+                    <option value="">-- Seleccionar --</option>
+                    <option value="Matutino">Matutino</option>
+                    <option value="Vespertino">Vespertino</option>
+                    <option value="Nocturno">Nocturno</option>
+                    <option value="Mixto">Mixto</option>
+                </select>
+            </div>
+
+            <div id="msg-estado"></div>
+
+            <button type="button" class="btn-agregar" id="btn-principal" onclick="guardarEmpleado()">+ Agregar</button>
+            <button type="button" class="btn-limpiar" onclick="limpiarFormulario()">Limpiar</button>
+            <button type="button" class="btn-cancelar" id="btn-cancelar" onclick="cancelarEdicion()">Cancelar edición</button>
+        </div>
+
+        <!-- TABLA -->
+        <div class="tabla-panel">
+            <div class="barra-busqueda">
+                <input type="text" id="inp-buscar" placeholder="Buscar por nombre...">
+                <button class="btn-buscar" onclick="buscarEmpleados()">Buscar</button>
+                <button class="btn-buscar-todo" onclick="cargarEmpleados()">Ver todos</button>
+            </div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Nombre</th><th>Especialidad</th><th>Cédula P.</th><th>RFC</th>
+                        <th>Teléfono</th><th>CURP</th><th>Dirección</th><th>Puesto</th>
+                        <th>Turno</th><th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody id="tbody-empleados">
+                    <tr><td colspan="10" class="tabla-vacia">Cargando...</td></tr>
+                </tbody>
+            </table>
+            <div id="modal-ver" class="modal-overlay" onclick="cerrarModal(event)">
+                <div class="modal" onclick="event.stopPropagation()">
+                    <div class="modal-header">
+                        <h3>Detalle del empleado</h3>
+                        <button class="modal-close" onclick="cerrarModal(event)">×</button>
+                    </div>
+                    <div class="modal-content" id="modal-contenido"></div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <footer>
+        <img src="consuAure.png" alt="Logo" class="img1">
+        <p>Martínez Monárrez Alondra Sofía<br>No.Control:24308051280867<br>Programación 4°J<br>Bases de Datos No relacionales</p>
+    </footer>
+
+    <script>
+        const API = 'http://localhost:5000/api/empleados';
+        let modoEdicion = false;
+
+        function mostrarMensaje(texto, tipo) {
+            const el = document.getElementById('msg-estado');
+            el.textContent = texto;
+            el.className = tipo;
+            el.style.display = 'block';
+            setTimeout(() => { el.style.display = 'none'; }, 3000);
+        }
+
+        async function cargarEmpleados() {
+            try {
+                const resp = await fetch(API);
+                const lista = await resp.json();
+                renderTabla(lista);
+            } catch (e) {
+                document.getElementById('tbody-empleados').innerHTML =
+                    '<tr><td colspan="10" class="tabla-vacia">No se pudo conectar al servidor.</td></tr>';
+            }
+        }
+
+        async function buscarEmpleados() {
+            const nombre = document.getElementById('inp-buscar').value.trim();
+            try {
+                const resp = await fetch(API + (nombre ? '?Nombre=' + encodeURIComponent(nombre) : ''));
+                const lista = await resp.json();
+                renderTabla(lista);
+            } catch (e) {
+                mostrarMensaje('Error al buscar.', 'err');
+            }
+        }
+
+        function renderTabla(lista) {
+            const tbody = document.getElementById('tbody-empleados');
+            if (lista.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="10" class="tabla-vacia">No hay empleados registrados.</td></tr>';
+                return;
+            }
+            tbody.innerHTML = '';
+            lista.forEach(emp => {
+                const fila = document.createElement('tr');
+                const campos = [emp.Nombre, emp.Especialidad, emp.Cedula_P, emp.RFC, emp.Tel, emp.CURP, emp.Direccion, emp.Puesto, emp.Turno];
+                campos.forEach(val => {
+                    const td = document.createElement('td');
+                    td.textContent = val || '—';
+                    fila.appendChild(td);
+                });
+                const tdAcc = document.createElement('td');
+                const btnV = document.createElement('button');
+                btnV.textContent = 'Ver';
+                btnV.className = 'btn-ver';
+                btnV.onclick = () => mostrarDetalleEmpleado(emp);
+                const btnE = document.createElement('button');
+                btnE.textContent = 'Editar';
+                btnE.className = 'btn-editar';
+                btnE.onclick = () => cargarEnFormulario(emp);
+                const btnD = document.createElement('button');
+                btnD.textContent = 'Eliminar';
+                btnD.className = 'btn-eliminar';
+                btnD.onclick = () => eliminarEmpleado(emp._id);
+                tdAcc.appendChild(btnV);
+                tdAcc.appendChild(btnE);
+                tdAcc.appendChild(btnD);
+                fila.appendChild(tdAcc);
+                tbody.appendChild(fila);
+            });
+        }
+
+        async function guardarEmpleado() {
+            const nombre = document.getElementById('inp-nombre').value.trim();
+            if (!nombre) { mostrarMensaje('Por favor ingresa al menos el Nombre.', 'err'); return; }
+
+            const datos = {
+                Nombre:       nombre,
+                Especialidad: document.getElementById('inp-especialidad').value.trim(),
+                Cedula_P:     document.getElementById('inp-cedula').value.trim(),
+                RFC:          document.getElementById('inp-rfc').value.trim(),
+                Tel:          document.getElementById('inp-telefono').value.trim(),
+                CURP:         document.getElementById('inp-curp').value.trim(),
+                Direccion:    document.getElementById('inp-direccion').value.trim(),
+                Puesto:       document.getElementById('inp-puesto').value.trim(),
+                Turno:        document.getElementById('inp-turno').value
+            };
+
+            try {
+                if (modoEdicion) {
+                    const id = document.getElementById('inp-mongo-id').value;
+                    const resp = await fetch(API + '/' + id, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(datos)
+                    });
+                    const r = await resp.json();
+                    mostrarMensaje(r.mensaje || 'Empleado actualizado.', 'ok');
+                    cancelarEdicion();
+                } else {
+                    const resp = await fetch(API, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(datos)
+                    });
+                    const r = await resp.json();
+                    mostrarMensaje(r.mensaje || 'Empleado guardado.', 'ok');
+                    limpiarFormulario();
+                }
+                cargarEmpleados();
+            } catch (e) {
+                mostrarMensaje('No se pudo conectar al servidor.', 'err');
+            }
+        }
+
+        async function eliminarEmpleado(id) {
+            const pwd = prompt('Ingrese contraseña de Administrador para eliminar:');
+            if (pwd !== 'Mona0867') {
+                alert('Acceso denegado: Contraseña incorrecta.');
+                return;
+            }
+            if (!confirm('¿Seguro que deseas eliminar este empleado?')) return;
+            try {
+                const resp = await fetch(API + '/' + id, { method: 'DELETE' });
+                const r = await resp.json();
+                mostrarMensaje(r.mensaje || 'Empleado eliminado.', 'ok');
+                cargarEmpleados();
+            } catch (e) {
+                mostrarMensaje('No se pudo eliminar.', 'err');
+            }
+        }
+
+        function mostrarDetalleEmpleado(emp) {
+            abrirModal('Detalle del empleado', [
+                { label: 'Nombre', value: emp.Nombre },
+                { label: 'Especialidad', value: emp.Especialidad },
+                { label: 'Cédula P.', value: emp.Cedula_P },
+                { label: 'RFC', value: emp.RFC },
+                { label: 'Teléfono', value: emp.Tel },
+                { label: 'CURP', value: emp.CURP },
+                { label: 'Dirección', value: emp.Direccion },
+                { label: 'Puesto', value: emp.Puesto },
+                { label: 'Turno', value: emp.Turno }
+            ]);
+        }
+
+        function abrirModal(titulo, campos) {
+            const overlay = document.getElementById('modal-ver');
+            const contenido = document.getElementById('modal-contenido');
+            document.querySelector('#modal-ver .modal-header h3').textContent = titulo;
+            contenido.innerHTML = '';
+            campos.forEach(item => {
+                const div = document.createElement('div');
+                div.className = 'modal-item';
+                div.innerHTML = `<strong>${item.label}:</strong> <span>${item.value || '—'}</span>`;
+                contenido.appendChild(div);
+            });
+            overlay.style.display = 'flex';
+        }
+
+        function cerrarModal(event) {
+            if (!event || event.target.id === 'modal-ver' || event.target.classList.contains('modal-close')) {
+                document.getElementById('modal-ver').style.display = 'none';
+            }
+        }
+
+        function cargarEnFormulario(emp) {
+            const pwd = prompt('Ingrese contraseña de Administrador para editar:');
+            if (pwd !== 'Mona0867') {
+                alert('Acceso denegado: Contraseña incorrecta.');
+                return;
+            }
+            modoEdicion = true;
+            document.getElementById('inp-mongo-id').value    = emp._id;
+            document.getElementById('inp-nombre').value      = emp.Nombre       || '';
+            document.getElementById('inp-especialidad').value= emp.Especialidad || '';
+            document.getElementById('inp-cedula').value      = emp.Cedula_P     || '';
+            document.getElementById('inp-rfc').value         = emp.RFC          || '';
+            document.getElementById('inp-telefono').value    = emp.Tel          || '';
+            document.getElementById('inp-curp').value        = emp.CURP         || '';
+            document.getElementById('inp-direccion').value   = emp.Direccion    || '';
+            document.getElementById('inp-puesto').value      = emp.Puesto       || '';
+            document.getElementById('inp-turno').value       = emp.Turno        || '';
+
+            document.getElementById('titulo-form').textContent    = 'Editar Empleado';
+            document.getElementById('btn-principal').textContent  = '✔ Guardar cambios';
+            document.getElementById('btn-cancelar').style.display = 'block';
+            document.querySelector('.formulario-panel').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function cancelarEdicion() {
+            modoEdicion = false;
+            document.getElementById('inp-mongo-id').value         = '';
+            document.getElementById('titulo-form').textContent    = 'Nuevo Empleado';
+            document.getElementById('btn-principal').textContent  = '+ Agregar';
+            document.getElementById('btn-cancelar').style.display = 'none';
+            limpiarFormulario();
+        }
+
+        function limpiarFormulario() {
+            ['inp-nombre','inp-especialidad','inp-cedula','inp-rfc',
+             'inp-telefono','inp-curp','inp-direccion','inp-puesto'].forEach(id => {
+                document.getElementById(id).value = '';
+            });
+            document.getElementById('inp-turno').value = '';
+        }
+
+        cargarEmpleados();
+    </script>
+
+</body>
+</html>

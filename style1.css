@@ -1,0 +1,111 @@
+/* Para la pagina principal del negocio */
+body {
+    background-color: #a49bb1;
+    margin: 0;
+    font-family: "Times New Roman", Times, serif, sans-serif;
+}
+header {
+    background-color: #C0C0C0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 40px;
+}
+h1 {
+    color: Black;
+    font-size: 60px;
+    margin: 0;
+    font-family: "Times New Roman", Times, serif, sans-serif;
+}
+.img1 {
+    height: 150px;
+    width: auto;
+    margin-right: 30px;
+}
+.clasenav {
+    color: SlateBlue;
+    text-align: center;
+    margin-top: 0;
+    background-color: #b0b0b0;
+    padding: 20px 0;
+    border-style: double;
+}
+a {
+    color: SlateBlue;
+    text-decoration: none;
+    margin: 0 35px;
+    font-weight: bold;
+    font-size: 20px;
+}
+aside {
+    display: inline-block;
+    vertical-align: middle;
+    margin-top: 20px;
+    margin-left: 200px;
+}
+.img2 {
+    width: 600px;
+    height: 300px;
+    border-radius: 150px / 150px;
+    object-fit: cover;
+    border: 8px solid #adb5bd;
+    box-shadow: 0px 8px 15px rgba(0,0,0,0.2);
+}
+.sec {
+    display: inline-block;
+    vertical-align: middle;
+    width: 800px;
+    margin-left: 100px;
+}
+h2 {
+    margin-top: 0;
+}
+.sechorarios {
+    margin: 40px auto;
+    width: 80%;
+    text-align: center;
+}
+h3 {
+    color: #333;
+    font-family: "Times New Roman", Times, serif, sans-serif;
+    margin-bottom: 15px;
+}
+.tabla-horarios {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    border-radius: 15px;
+    overflow: hidden;
+    box-shadow: 0px 10px 20px rgba(0,0,0,0.1);
+    font-family: "Times New Roman", Times, serif, sans-serif;
+}
+.tabla-horarios thead {
+    background-color: SlateBlue;
+    color: white;
+}
+.tabla-horarios th {
+    padding: 15px;
+    text-align: center;
+    font-size: 18px;
+}
+.tabla-horarios tbody {
+    background-color: white;
+    color: #444;
+}
+.tabla-horarios tbody tr:nth-child(odd) {
+    background-color: #f8f9fa;
+}
+.tabla-horarios td {
+    padding: 12px;
+}
+.tabla-horarios tbody tr:not(:last-child) td {
+    border-bottom: 1px solid #eee;
+}
+footer {
+    background-color: #C0C0C0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    font-family: "Times New Roman", Times, serif, sans-serif;
+}

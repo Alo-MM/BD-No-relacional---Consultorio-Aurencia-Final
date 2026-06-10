@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Citas</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <header><h1>CITAS</h1></header>
+
+    <nav class="clasenav">
+        <a href="ConsultorioAurencia_ASMM_0867.html">INICIO</a>|
+        <a href="pacientes.html">Pacientes</a>|
+        <a href="empleados.html">Empleados</a>
+    </nav>
+
+    <div class="contenido">
+
+        <!-- FORMULARIO -->
+        <div class="formulario-panel">
+            <h2 id="titulo-form">Nueva Cita</h2>
+            <input type="hidden" id="inp-mongo-id">
+
+            <div class="form-group"><label>Paciente:</label><input type="text" id="inp-paciente" placeholder="Nombre del paciente" required></div>
+            <div class="form-group"><label>Médico:</label><input type="text" id="inp-medico" placeholder="Nombre del médico" required></div>
+            <div class="form-group"><label>Fecha:</label><input type="date" id="inp-fecha" required></div>
+            <div class="form-group"><label>Hora:</label><input type="time" id="inp-hora" required></div>
+            <div class="form-group"><label>Motivo:</label><input type="text" id="inp-motivo" placeholder="Ej: Revisión general" required></div>
+            <div class="form-group">
+                <label>Estado:</label>
+                <select id="inp-estado" required>
+                    <option value="">-- Seleccionar --</option>
+                    <option value="Pendiente">Pendiente</option>
+                    <option value="Confirmada">Confirmada</option>
+                    <option value="Cancelada">Cancelada</option>
+                    <option value="Completada">Completada</option>
+                </select>
+            </div>
+
+            <div id="msg-estado"></div>
+
+            <button type="button" class="btn-agregar" id="btn-principal" onclick="guardarCita()">+ Agregar</button>
+            <button type="button" class="btn-limpiar" onclick="limpiarFormulario()">Limpiar</button>
+            <button type="button" class="btn-cancelar" id="btn-cancelar" onclick="cancelarEdicion()">Cancelar edición</button>
+        </div>
+
+        <!-- TABLA -->
+        <div class="tabla-panel">
+            <div class="barra-busqueda">
+                <input type="text" id="inp-buscar" placeholder="Buscar por paciente...">
+                <button class="btn-buscar" onclick="buscarCitas()">Buscar</button>
+                <button class="btn-buscar-todo" onclick="cargarCitas()">Ver todos</button>
+            </div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Paciente</th><th>Médico</th><th>Fecha</th><th>Hora</th>
+                        <th>Motivo</th><th>Estado</th><th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody id="tbody-citas">
+                    <tr><td colspan="7" class="tabla-vacia">Cargando...</td></tr>
+                </tbody>
+            </table>
+            <div id="modal-ver" class="modal-overlay" onclick="cerrarModal(event)">
+                <div class="modal" onclick="event.stopPropagation()">
+                    <div class="modal-header">
+                        <h3>Detalle de cita</h3>
+                        <button class="modal-close" onclick="cerrarModal(event)">×</button>
+                    </div>
+                    <div class="modal-content" id="modal-contenido"></div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <footer>
+        <img src="consuAure.png" alt="Logo" class="img1">
+        <p>Martínez Monárrez Alondra Sofía<br>No.Control:24308051280867<br>Programación 4°J<br>Bases de Datos No relacionales</p>
+    </footer>
+
+    <script>
+        const API = 'http://localhost:5000/api/citas';
+        let modoEdicion = false;
+
+        function mostrarMensaje(texto, tipo) {
+            const el = document.getElementById('msg-estado');
+            el.textContent = texto;
+            el.className = tipo;
+            el.style.display = 'block';
+            setTimeout(() => { el.style.display = 'none'; }, 3000);
+        }
+
+        async function cargarCitas() {
+            try {
+                const resp = await fetch(API);
+                const lista = await resp.json();
+                renderTabla(lista);
+            } catch (e) {
+                document.getElementById('tbody-citas').innerHTML =
+                    '<tr><td colspan="7" class="tabla-vacia">No se pudo conectar al servidor.</td></tr>';
+            }
+        }
+
+        async function buscarCitas() {
+            const paciente = document.getElementById('inp-buscar').value.trim();
+            try {
+                const resp = await fetch(API + (paciente ? '?Paciente=' + encodeURIComponent(paciente) : ''));
+                const lista = await resp.json();
+                renderTabla(lista);
+            } catch (e) {
+                mostrarMensaje('Error al buscar.', 'err');
+            }
+        }
+
+        function renderTabla(lista) {
+            const tbody = document.getElementById('tbody-citas');
+            if (lista.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="7" class="tabla-vacia">No hay citas registradas.</td></tr>';
+                return;
+            }
+            tbody.innerHTML = '';
+            lista.forEach(c => {
+                const fila = document.createElement('tr');
+                const campos = [c.Paciente, c.Medico, c.Fecha, c.Hora, c.Motivo, c.Estado];
+                campos.forEach(val => {
+                    const td = document.createElement('td');
+                    td.textContent = val || '—';
+                    fila.appendChild(td);
+                });
+                const tdAcc = document.createElement('td');
+                const btnV = document.createElement('button');
+                btnV.textContent = 'Ver';
+                btnV.className = 'btn-ver';
+                btnV.onclick = () => mostrarDetalleCita(c);
+                const btnE = document.createElement('button');
+                btnE.textContent = 'Editar';
+                btnE.className = 'btn-editar';
+                btnE.onclick = () => cargarEnFormulario(c);
+                const btnD = document.createElement('button');
+                btnD.textContent = 'Eliminar';
+                btnD.className = 'btn-eliminar';
+                btnD.onclick = () => eliminarCita(c._id);
+                tdAcc.appendChild(btnV);
+                tdAcc.appendChild(btnE);
+                tdAcc.appendChild(btnD);
+                fila.appendChild(tdAcc);
+                tbody.appendChild(fila);
+            });
+        }
+
+        async function guardarCita() {
+            const paciente = document.getElementById('inp-paciente').value.trim();
+            if (!paciente) { mostrarMensaje('Por favor ingresa al menos el Paciente.', 'err'); return; }
+
+            const datos = {
+                Paciente: paciente,
+                Medico:   document.getElementById('inp-medico').value.trim(),
+                Fecha:    document.getElementById('inp-fecha').value,
+                Hora:     document.getElementById('inp-hora').value,
+                Motivo:   document.getElementById('inp-motivo').value.trim(),
+                Estado:   document.getElementById('inp-estado').value
+            };
+
+            try {
+                if (modoEdicion) {
+                    const id = document.getElementById('inp-mongo-id').value;
+                    const resp = await fetch(API + '/' + id, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(datos)
+                    });
+                    const r = await resp.json();
+                    mostrarMensaje(r.mensaje || 'Cita actualizada.', 'ok');
+                    cancelarEdicion();
+                } else {
+                    const resp = await fetch(API, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(datos)
+                    });
+                    const r = await resp.json();
+                    mostrarMensaje(r.mensaje || 'Cita guardada.', 'ok');
+                    limpiarFormulario();
+                }
+                cargarCitas();
+            } catch (e) {
+                mostrarMensaje('No se pudo conectar al servidor.', 'err');
+            }
+        }
+
+        async function eliminarCita(id) {
+            const pwd = prompt('Ingrese contraseña de Administrador para eliminar:');
+            if (pwd !== 'Mona0867') {
+                alert('Acceso denegado: Contraseña incorrecta.');
+                return;
+            }
+            if (!confirm('¿Seguro que deseas eliminar esta cita?')) return;
+            try {
+                const resp = await fetch(API + '/' + id, { method: 'DELETE' });
+                const r = await resp.json();
+                mostrarMensaje(r.mensaje || 'Cita eliminada.', 'ok');
+                cargarCitas();
+            } catch (e) {
+                mostrarMensaje('No se pudo eliminar.', 'err');
+            }
+        }
+
+        function mostrarDetalleCita(c) {
+            abrirModal('Detalle de cita', [
+                { label: 'Paciente', value: c.Paciente },
+                { label: 'Médico', value: c.Medico },
+                { label: 'Fecha', value: c.Fecha },
+                { label: 'Hora', value: c.Hora },
+                { label: 'Motivo', value: c.Motivo },
+                { label: 'Estado', value: c.Estado }
+            ]);
+        }
+
+        function abrirModal(titulo, campos) {
+            const overlay = document.getElementById('modal-ver');
+            const contenido = document.getElementById('modal-contenido');
+            document.querySelector('#modal-ver .modal-header h3').textContent = titulo;
+            contenido.innerHTML = '';
+            campos.forEach(item => {
+                const div = document.createElement('div');
+                div.className = 'modal-item';
+                div.innerHTML = `<strong>${item.label}:</strong> <span>${item.value || '—'}</span>`;
+                contenido.appendChild(div);
+            });
+            overlay.style.display = 'flex';
+        }
+
+        function cerrarModal(event) {
+            if (!event || event.target.id === 'modal-ver' || event.target.classList.contains('modal-close')) {
+                document.getElementById('modal-ver').style.display = 'none';
+            }
+        }
+
+        function cargarEnFormulario(c) {
+            const pwd = prompt('Ingrese contraseña de Administrador para editar:');
+            if (pwd !== 'Mona0867') {
+                alert('Acceso denegado: Contraseña incorrecta.');
+                return;
+            }
+            modoEdicion = true;
+            document.getElementById('inp-mongo-id').value  = c._id;
+            document.getElementById('inp-paciente').value  = c.Paciente || '';
+            document.getElementById('inp-medico').value    = c.Medico   || '';
+            document.getElementById('inp-fecha').value     = c.Fecha    || '';
+            document.getElementById('inp-hora').value      = c.Hora     || '';
+            document.getElementById('inp-motivo').value    = c.Motivo   || '';
+            document.getElementById('inp-estado').value    = c.Estado   || '';
+
+            document.getElementById('titulo-form').textContent    = 'Editar Cita';
+            document.getElementById('btn-principal').textContent  = '✔ Guardar cambios';
+            document.getElementById('btn-cancelar').style.display = 'block';
+            document.querySelector('.formulario-panel').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function cancelarEdicion() {
+            modoEdicion = false;
+            document.getElementById('inp-mongo-id').value         = '';
+            document.getElementById('titulo-form').textContent    = 'Nueva Cita';
+            document.getElementById('btn-principal').textContent  = '+ Agregar';
+            document.getElementById('btn-cancelar').style.display = 'none';
+            limpiarFormulario();
+        }
+
+        function limpiarFormulario() {
+            ['inp-paciente','inp-medico','inp-fecha','inp-hora','inp-motivo'].forEach(id => {
+                document.getElementById(id).value = '';
+            });
+            document.getElementById('inp-estado').value = '';
+        }
+
+        cargarCitas();
+    </script>
+
+</body>
+</html>
